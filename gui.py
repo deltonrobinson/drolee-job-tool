@@ -21,6 +21,7 @@ import queue
 import subprocess
 import sys
 import threading
+import webbrowser
 import tkinter as tk
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -41,14 +42,34 @@ resumeFileTypes = [
 # The AIs you can pick ("provider" in config.json) and how the window names them.
 aiNames = {"gemini": "Gemini", "claude": "Claude", "mock": "mock"}
 
-# The keys the API keys window edits: (name in .env, what it's for).
+# The keys the API keys window edits: (name in .env, label, what it's for).
+# The first two are all most people need; the rest are other options.
 apiKeys = [
-    ("GEMINI_API_KEY", "Gemini - free at aistudio.google.com/app/apikey"),
-    ("ANTHROPIC_API_KEY", "Claude - from console.anthropic.com"),
-    ("OPENWEBNINJA_API_KEY", "JSearch from openwebninja.com (starts with ak_)"),
-    ("RAPIDAPI_KEY", "JSearch from rapidapi.com (only if you don't use openwebninja)"),
-    ("ADZUNA_APP_ID", "Adzuna app ID (optional source)"),
-    ("ADZUNA_APP_KEY", "Adzuna app key (optional source)"),
+    ("OPENWEBNINJA_API_KEY", "JSearch API key",
+     "Finds the jobs. Get it from OpenWeb Ninja (recommended, starts with ak_) or RapidAPI"),
+    ("GEMINI_API_KEY", "Gemini API key (AI)",
+     "Scores the jobs. Free at aistudio.google.com/app/apikey"),
+    ("ANTHROPIC_API_KEY", "Claude API key (AI)",
+     "Scores the jobs instead of Gemini. Paid, from console.anthropic.com"),
+    ("ADZUNA_APP_ID", "Adzuna app ID", "Extra job source"),
+    ("ADZUNA_APP_KEY", "Adzuna app key", "Extra job source"),
+]
+recommendedKeyCount = 2
+
+# Where to get each key, for Help > Get started: (what, why, link).
+keyLinks = [
+    ("Recommended", None, None),
+    ("JSearch API key - OpenWeb Ninja", "finds the jobs. Free plan: 200 searches a month.",
+     "https://www.openwebninja.com/api/jsearch"),
+    ("Gemini API key - Google AI Studio", "the AI that scores the jobs. Free.",
+     "https://aistudio.google.com/app/apikey"),
+    ("Other options", None, None),
+    ("Claude API key - Anthropic (paid)", "the AI that scores the jobs instead of Gemini.",
+     "https://console.anthropic.com/settings/keys"),
+    ("JSearch API key - RapidAPI", "the same JSearch API, sold through RapidAPI instead of OpenWeb Ninja.",
+     "https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch"),
+    ("Adzuna app ID + key", "an extra job source (turn it on in config.json).",
+     "https://developer.adzuna.com/"),
 ]
 
 
@@ -56,7 +77,23 @@ def readKeys(envFile):
     """The keys saved in .env, as {name: value}. Missing ones are blank."""
     from dotenv import dotenv_values
     saved = dotenv_values(envFile) if envFile.exists() else {}
-    return {name: saved.get(name) or "" for name, description in apiKeys}
+    keys = {name: saved.get(name) or "" for name, label, description in apiKeys}
+    # The one JSearch box shows whichever JSearch key you have: OpenWeb Ninja or RapidAPI.
+    keys["OPENWEBNINJA_API_KEY"] = keys["OPENWEBNINJA_API_KEY"] or saved.get("RAPIDAPI_KEY") or ""
+    return keys
+
+
+def sortJSearchKey(keys):
+    """The JSearch box takes a key from either seller; this files it under the right name.
+    OpenWeb Ninja keys start with ak_ -> OPENWEBNINJA_API_KEY. Anything else is a RapidAPI
+    key -> RAPIDAPI_KEY. The other name is emptied, so the program never uses an old key."""
+    keys = dict(keys)
+    jsearchKey = keys.pop("OPENWEBNINJA_API_KEY", "")
+    if jsearchKey.startswith("ak_") or not jsearchKey:
+        keys["OPENWEBNINJA_API_KEY"], keys["RAPIDAPI_KEY"] = jsearchKey, ""
+    else:
+        keys["OPENWEBNINJA_API_KEY"], keys["RAPIDAPI_KEY"] = "", jsearchKey
+    return keys
 
 
 def saveKeys(newKeys, envFile):
@@ -143,6 +180,7 @@ class JobMatchWindow:
         menuBar.add_cascade(label="Options", menu=optionsMenu)
         helpMenu = tk.Menu(menuBar, tearoff=False)
         helpMenu.add_command(label="How this works", command=self.showHelp)
+        helpMenu.add_command(label="Get started", command=self.showGetStarted)
         menuBar.add_cascade(label="Help", menu=helpMenu)
         self.root.config(menu=menuBar)
         self.root.bind("<Control-s>", lambda event: self.saveSettings())     # Windows / Linux
@@ -159,6 +197,31 @@ class JobMatchWindow:
             "(Gemini or Claude) and asks for its opinion: how well you match, what's missing, and "
             "whether to apply. Everything goes into report.html in the workspace folder, a page you "
             "can open in any browser to see your best matches first and keep track of the jobs you've found.")
+
+    def showGetStarted(self):
+        """Help > Get started: the steps, and links to get each API key (click a link to open it)."""
+        popup = tk.Toplevel(self.root)
+        popup.title("Get started")
+        popup.transient(self.root)
+        frame = ttk.Frame(popup, padding=12)
+        frame.pack(fill="both", expand=True)
+        ttk.Label(frame, wraplength=520, text=(
+            "1. Get the two recommended keys below (both have free plans): a JSearch API key, which\n"
+            "    finds the jobs, and a Gemini API key, the AI that scores them.\n"
+            "2. Paste them in Options > API keys... and click Save keys.\n"
+            "3. Pick your resume, enter job titles and your city/state, then click Find jobs (JSearch).\n"
+            "4. Click Score workspace jobs, then Open report.")).pack(anchor="w")
+
+        for what, why, link in keyLinks:
+            if link is None:                                  # a heading
+                ttk.Label(frame, text=what, font=("TkDefaultFont", 10, "bold")).pack(anchor="w", pady=(12, 0))
+                continue
+            ttk.Label(frame, text=f"{what}: {why}").pack(anchor="w", pady=(6, 0))
+            linkLabel = ttk.Label(frame, text=link, foreground="#1a5fb4", cursor="hand2")
+            linkLabel.pack(anchor="w")
+            linkLabel.bind("<Button-1>", lambda event, url=link: webbrowser.open(url))
+
+        ttk.Button(frame, text="Open API keys...", command=self.openKeysWindow).pack(anchor="w", pady=(14, 0))
 
     def countSearchCalls(self, event=None):
         """Show how many JSearch searches 'Find jobs' will use: one per title."""
@@ -532,20 +595,26 @@ class JobMatchWindow:
         popup.title("API keys")
         popup.columnconfigure(1, weight=1)
         ttk.Label(popup, padding=(8, 8, 8, 4), wraplength=520,
-                  text="Paste each key in its box. They're saved in the .env file in this folder, which is "
-                       "never uploaded to GitHub (.gitignore skips it). You only need the AI you use plus JSearch."
+                  text="Paste each key in its box. They're saved in the .env file in this folder. You only need the AI you use plus JSearch."
                   ).grid(row=0, column=0, columnspan=2, sticky="w")
 
         keyBoxes = {}                                         # name -> its text variable
         entries = []
         row = 1
-        for (name, description), value in zip(apiKeys, readKeys(self.envFile).values()):
-            ttk.Label(popup, text=name).grid(row=row, column=0, sticky="w", padx=8, pady=(6, 0))
+        for number, ((name, label, description), value) in enumerate(zip(apiKeys, readKeys(self.envFile).values())):
+            if number in (0, recommendedKeyCount):            # headings: what most people need, then the rest
+                heading = "Recommended" if number == 0 else "Other options (optional)"
+                ttk.Label(popup, text=heading, font=("TkDefaultFont", 10, "bold")
+                          ).grid(row=row, column=0, columnspan=2, sticky="w", padx=8, pady=(10, 0))
+                row += 1
+            ttk.Label(popup, text=label).grid(row=row, column=0, sticky="w", padx=8, pady=(6, 0))
             keyBoxes[name] = tk.StringVar(value=value)
             entry = ttk.Entry(popup, textvariable=keyBoxes[name], show="•", width=55)
             entry.grid(row=row, column=1, sticky="ew", padx=8, pady=(6, 0))
             entries.append(entry)
-            ttk.Label(popup, text=description, foreground="#666").grid(row=row + 1, column=1, sticky="w", padx=8)
+            savedAs = "OPENWEBNINJA_API_KEY or RAPIDAPI_KEY" if name == "OPENWEBNINJA_API_KEY" else name
+            ttk.Label(popup, text=f"{description}\nSaved in .env as {savedAs}", foreground="#666"
+                      ).grid(row=row + 1, column=1, sticky="w", padx=8)
             row += 2
 
         showKeys = tk.BooleanVar(value=False)
@@ -554,7 +623,7 @@ class JobMatchWindow:
                         ).grid(row=row, column=1, sticky="w", padx=8, pady=(8, 0))
 
         def saveAndClose():
-            newKeys = {name: box.get().strip() for name, box in keyBoxes.items()}
+            newKeys = sortJSearchKey({name: box.get().strip() for name, box in keyBoxes.items()})
             saveKeys(newKeys, self.envFile)
             for name, value in newKeys.items():               # use the new keys right away,
                 if value:                                     # without restarting the program

@@ -77,6 +77,9 @@ if you've already set up `.venv` yourself.
   *Show keys*, and saves your changes back to `.env`.
 - **File menu**: open the report, the workspace or output folder, or `config.json`.
 - **Help menu > How this works**: a two-paragraph summary of what the program does.
+- **Help menu > Get started**: the first steps, with clickable links to get each
+  API key. OpenWeb Ninja (JSearch) and Gemini come first; Claude, RapidAPI and
+  Adzuna are listed as other options.
 - The **job titles** box shows how many JSearch calls a search will use (one per title).
 
 Prefer editing by hand? Everything below still works.
@@ -87,12 +90,16 @@ Prefer editing by hand? Everything below still works.
    `resume.tex` (or `resume.html` / `.md` / `.txt` / `.docx` / `.pdf`) in this folder.
    If there are several, `.tex` wins, then `.html`, then `.md`.
 2. **Your titles, `city` and `state`** in `config.json`.
-3. **One AI key** in `.env`: Gemini (free, aistudio.google.com/app/apikey) as
-   `GEMINI_API_KEY`, or Claude (console.anthropic.com) as `ANTHROPIC_API_KEY`
-   plus `"provider": "claude"` in `config.json`.
-4. **A JSearch key** (free, 200 requests/month) in `.env`. Use either one:
-   - openwebninja.com, JSearch **Basic** plan. The key starts with `ak_` → `OPENWEBNINJA_API_KEY`
-   - rapidapi.com, search "JSearch", **BASIC** plan → `RAPIDAPI_KEY`
+3. **A JSearch key** (free, 200 requests/month) in `.env`:
+   - Recommended: openwebninja.com/api/jsearch, **Basic** plan. The key starts with `ak_` → `OPENWEBNINJA_API_KEY`
+   - Other option: rapidapi.com, search "JSearch", **BASIC** plan → `RAPIDAPI_KEY`
+
+   In the window's **API keys...**, both go in the one **JSearch API key** box: a key
+   starting with `ak_` is saved as `OPENWEBNINJA_API_KEY`, any other as `RAPIDAPI_KEY`.
+4. **One AI key** in `.env`:
+   - Recommended: Gemini (free, aistudio.google.com/app/apikey) → `GEMINI_API_KEY`
+   - Other option: Claude (paid, console.anthropic.com) → `ANTHROPIC_API_KEY`,
+     plus `"provider": "claude"` in `config.json`
 5. Run:
 
 ```powershell
