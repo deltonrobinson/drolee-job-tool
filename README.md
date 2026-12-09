@@ -26,32 +26,76 @@ How a run goes: `main.py` → `sources.py` finds jobs → saved to `jobs.json` �
 jobs that obviously don't fit are skipped (free, no AI) → `ai.py` scores the
 rest → `report.py` writes the page.
 
-## Setup (Windows, PowerShell)
+## Setup: double-click start.pyw
+
+`start.pyw` does the setup for you. The first time, it makes a `.venv` folder
+and installs `requirements.txt` (a minute or two, with a small progress
+window). After that it opens the window straight away.
+
+### Windows
+
+1. Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/).
+   Tick **Add python.exe to PATH** in the installer.
+2. Double-click `start.pyw`.
+
+### Linux
+
+1. **Install Python's window and venv packages (once).** Most Linux systems
+   already have Python 3, but the window toolkit (tkinter) and venv often come
+   separately:
+
+   | System | Command |
+   |---|---|
+   | Ubuntu, Debian, Mint, Pop!_OS | `sudo apt install python3 python3-tk python3-venv` |
+   | Fedora | `sudo dnf install python3 python3-tkinter` |
+   | Arch, Manjaro | `sudo pacman -S python tk` |
+
+2. **Make sure `start.pyw` can run.** If you cloned from GitHub it already can.
+   If you downloaded a ZIP, run this once in the project folder:
+   `chmod +x start.pyw`
+3. **Open it from your file manager:**
+   - **Ubuntu / GNOME Files:** right-click `start.pyw` → **Run as a Program**.
+     (A plain double-click opens it in a text editor, which is GNOME's choice
+     for safety.)
+   - **KDE Dolphin:** double-click it and choose **Execute**.
+   - **Others:** double-click it, and pick *Run* if asked.
+
+   Or from a terminal in the project folder: `./start.pyw`
+
+### Your keys
+
+Open **Help > Get started** in the window. It links to the two keys you need
+(a JSearch API key and a Gemini API key, both free). Paste them in
+**Options > API keys...** and they're saved to `.env`, which is git-ignored, so
+your keys never get uploaded. `config.json` and `outputs/` don't need setting
+up: Save settings creates `config.json`, and the first search creates
+`outputs/`.
+
+### Setup from a terminal instead
+
+If you'd rather set it up by hand, this does the same thing `start.pyw` does.
+
+**Windows (PowerShell):**
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+python main.py
 ```
 
-Copy `.env.example` to a new file named `.env` (`copy .env.example .env` on
-Windows, `cp .env.example .env` on Linux/Mac) and fill in your keys (steps 3
-and 4 below), or paste them in the window under **Options > API keys...**. `.env` is git-ignored, so your keys never get uploaded.
-`config.json` and `outputs/` don't need setting up: the window creates
-`config.json` when you click Save settings, and the first search creates
-`outputs/`.
+**Linux (bash):**
 
-Then open the window:
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python main.py
+```
 
-- **Windows:** double-click `start.pyw` (or run `python start.pyw`).
-- **Linux:** run `python3 start.pyw`. To double-click it instead, mark it
-  executable once with `chmod +x start.pyw`. On Ubuntu/Debian, Python's window
-  toolkit and venv support are separate packages:
-  `sudo apt install python3-tk python3-venv`.
-
-The first launch makes `.venv` and installs `requirements.txt` for you (a minute
-or two); after that it opens straight away. `python main.py` also opens the window
-if you've already set up `.venv` yourself.
+`python main.py` opens the window. For keys without the window, copy
+`.env.example` to `.env` (`copy .env.example .env` on Windows,
+`cp .env.example .env` on Linux) and fill it in (steps 3 and 4 below).
 
 ## The window
 
